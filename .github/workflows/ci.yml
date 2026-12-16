@@ -10,7 +10,53 @@ permissions:
   contents: read
 
 jobs:
+  # Temporary until ocdr 0.16.x is available from PyPI. Never used by publish.yml.
+  installer:
+    runs-on: ubuntu-latest
+    outputs:
+      sha256: ${{ steps.build.outputs.sha256 }}
+    steps:
+      - name: Resolve the transferred public installer by its permanent GitHub ID
+        id: source
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repository=$(gh api --hostname github.com repositories/1436057056 | jq -ers '
+            select(length == 1) | .[0]
+            | select(.id == 1436057056 and .private == false)
+            | select(.owner.id == 366256653 and .owner.login == "opencdr-io")
+            | .full_name
+            | select(. == "opencdr-io/opencdr-deploy" or . == "opencdr-io/ocdr")
+          ') || { echo "::error::Cannot verify the public ocdr repository."; exit 1; }
+          echo "repository=$repository" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ steps.source.outputs.repository }}
+          ref: d3757e2c706666aee8f741ba1e58a72975272ff3
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Build the pinned ocdr test wheel
+        id: build
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install build
+          python -m build --wheel
+          sha256=$(sha256sum dist/ocdr-0.16.0-py3-none-any.whl | cut -d' ' -f1)
+          echo "sha256=$sha256" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ocdr-ci-wheel
+          path: dist/ocdr-0.16.0-py3-none-any.whl
+          retention-days: 1
+          if-no-files-found: error
+
   test:
+    needs: installer
     strategy:
       fail-fast: false
       matrix:
@@ -22,13 +68,25 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
           cache: pip
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ocdr-ci-wheel
+          path: ${{ runner.temp }}/ocdr-sdk
+      - name: Verify the pinned installer wheel
+        env:
+          EXPECTED: ${{ needs.installer.outputs.sha256 }}
+        run: |
+          wheel="$RUNNER_TEMP/ocdr-sdk/ocdr-0.16.0-py3-none-any.whl"
+          echo "$EXPECTED  $wheel" | sha256sum --check -
+          echo "OCDR_CI_WHEEL=$wheel" >> "$GITHUB_ENV"
       - run: python -m pip install --upgrade pip
-      - run: python -m pip install --only-binary=ocdr -e '.[dev]'
+      - run: python -m pip install --only-binary=ocdr "$OCDR_CI_WHEEL" -e '.[dev]'
       - run: python -m pip check
       - run: ruff check .
       - run: pytest
 
   distribution:
+    needs: installer
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -36,11 +94,22 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ocdr-ci-wheel
+          path: ${{ runner.temp }}/ocdr-sdk
+      - name: Verify the pinned installer wheel
+        env:
+          EXPECTED: ${{ needs.installer.outputs.sha256 }}
+        run: |
+          wheel="$RUNNER_TEMP/ocdr-sdk/ocdr-0.16.0-py3-none-any.whl"
+          echo "$EXPECTED  $wheel" | sha256sum --check -
+          echo "OCDR_CI_WHEEL=$wheel" >> "$GITHUB_ENV"
       - run: python -m pip install --upgrade pip build twine
       - run: python -m build
       - run: python -m twine check --strict dist/*
-      - name: Verify the installed MCP with the published ocdr wheel
-        run: bash .github/smoke-installed.sh dist
+      - name: Verify the installed MCP with the pinned ocdr test wheel
+        run: bash .github/smoke-installed.sh dist --ci-wheel "$OCDR_CI_WHEEL"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: python-distributions

@@ -1,6 +1,14 @@
 #!/usr/bin/env bash
-# Run only after publishing the compatible ocdr release to PyPI.
+# Releases always resolve ocdr from PyPI. Only the CI workflow passes a test wheel.
 set -euo pipefail
+if [[ $# != 1 ]]; then
+    if [[ $# != 3 || ${2:-} != --ci-wheel || ${GITHUB_WORKFLOW:-} != CI ||
+          ! ${GITHUB_EVENT_NAME:-} =~ ^(push|pull_request|workflow_dispatch)$ ||
+          ${3:-} != "${RUNNER_TEMP:?}/ocdr-sdk/ocdr-0.16.0-py3-none-any.whl" ]]; then
+        echo "Expected DIST or, in CI only, DIST --ci-wheel WHEEL" >&2
+        exit 1
+    fi
+fi
 shopt -s nullglob
 wheels=("$1"/opencdr_mcp-*.whl)
 if [[ ${#wheels[@]} != 1 ]]; then
@@ -8,12 +16,16 @@ if [[ ${#wheels[@]} != 1 ]]; then
     exit 1
 fi
 
+if [[ $# == 3 ]]; then
+    wheels+=("$3")
+fi
+
 work=$(mktemp -d "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/opencdr-mcp-smoke.XXXXXXXX")
 trap 'rm -rf -- "$work"' EXIT
 python -m venv "$work/venv"
 python="$work/venv/bin/python"
 "$python" -I -m pip --isolated install --index-url https://pypi.org/simple \
-    --only-binary=ocdr "${wheels[0]}"
+    --only-binary=ocdr "${wheels[@]}"
 "$python" -I -m pip check
 cd "$work"
 "$python" -I - <<'PY'

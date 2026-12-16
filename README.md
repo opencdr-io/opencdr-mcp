@@ -1,7 +1,7 @@
 # OpenCDR MCP
 
 OpenCDR MCP connects your AI client to a standalone Core or to
-[Fleet Manager](https://github.com/dbnz-io/opencdr-fleet-manager) over stdio.
+[Fleet Manager](https://github.com/opencdr-io/opencdr-fleet-manager) over stdio.
 The server starts in **observer** mode. Core continues operating when MCP is offline.
 
 **MCP 0.4.1** uses the management clients distributed in `ocdr` 0.16.x for IAM
@@ -350,10 +350,11 @@ python -m twine check dist/*
 
 ## Releases
 
-1. Publish and verify the `ocdr` 0.16.x wheel on PyPI before submitting the
-   MCP dependency change to CI. Both CI and the release workflow resolve the
-   declared dependency from PyPI. They check that the installed CLI owns
-   the Python module and both executables.
+1. Until the first compatible PyPI release, CI builds a test wheel from the
+   pinned `ocdr` commit. Publish and verify `ocdr` 0.16.x on PyPI before
+   releasing MCP 0.4.1, then switch CI back to the published wheel.
+   The release workflow always installs the declared dependency from PyPI
+   and verifies that it owns the Python module and both executables.
 2. Confirm the PyPI trusted publisher for `opencdr-mcp` matches this GitHub
    repository, the `publish.yml` workflow and the `pypi` environment. Recheck
    that binding if the repository changes owners.
@@ -395,7 +396,7 @@ revision checks and stable request IDs. Cases track SIEM work; they do not run
 investigations or change detection handling. Fleet requires explicit principal
 account grants, even for administrators, and never fans out case reads to Core.
 
-Use the [owner deployment/test and KPI guide](https://github.com/dbnz-io/opencdr/blob/main/docs/operational-cases.md) for grants, Deploy commands,
+Use the [owner deployment/test and KPI guide](https://github.com/opencdr-io/opencdr/blob/main/docs/operational-cases.md) for grants, Deploy commands,
 limits, failure scenarios and remaining live/retention/migration gates. This
 candidate is locally tested; it has not been deployed or publicly promoted.
 
@@ -433,7 +434,7 @@ Every write needs a stable request ID and reason; item updates/version saves
 also require the current revision. Unknown outcomes must be retried unchanged.
 Saved versions are unvalidated; import metadata is caller-declared. These tools
 never fetch Git, approve, deploy or execute rules. See the coordinated
-[library manual](https://github.com/dbnz-io/opencdr/blob/main/docs/content-library.md). Hosted SaaS MCP and
+[library manual](https://github.com/opencdr-io/opencdr/blob/main/docs/content-library.md). Hosted SaaS MCP and
 assistant migration remain separate roadmap work.
 
 ### P4–P6 local candidate (2026-11-11)
@@ -442,5 +443,5 @@ Owner review registry/inbox/decisions and owner-local routing previews are now
 implemented locally. Fleet also negotiates complete saved-profile/binding
 inventory with compatible Core agents. These changes are undeployed and are not
 approval-enforced jobs or automatic case routing. See the coordinated
-[implementation and CLI guide](https://github.com/dbnz-io/opencdr/blob/main/docs/p4-p6-local-implementation-2026-11-11.md)
+[implementation and CLI guide](https://github.com/opencdr-io/opencdr/blob/main/docs/p4-p6-local-implementation-2026-11-11.md)
 for capabilities, limits, evidence and remaining acceptance gates.
