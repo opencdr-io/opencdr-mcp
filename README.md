@@ -380,7 +380,8 @@ completed job/digest, current revision, reason, unique request ID and explicit
 Fleet operators instead use administrator-only `opencdr_fleet_detection_reconcile`
 with exact checkpoint generation and registration revision. The original worker
 performs recovery; acceptance is not completion. Inspect Fleet detection status.
-See the workspace Core `docs/detection-backfill.md` procedure. These operations
+See the [Core detection backfill procedure](https://github.com/opencdr-io/opencdr/blob/main/docs/detection-backfill.md).
+These operations
 are not yet published or live-accepted; replacement-role and combined recovery
 remain unfinished.
 
@@ -442,6 +443,4 @@ assistant migration remain separate roadmap work.
 Owner review registry/inbox/decisions and owner-local routing previews are now
 implemented locally. Fleet also negotiates complete saved-profile/binding
 inventory with compatible Core agents. These changes are undeployed and are not
-approval-enforced jobs or automatic case routing. See the coordinated
-[implementation and CLI guide](https://github.com/opencdr-io/opencdr/blob/main/docs/p4-p6-local-implementation-2026-11-11.md)
-for capabilities, limits, evidence and remaining acceptance gates.
+approval-enforced jobs or automatic case routing.
