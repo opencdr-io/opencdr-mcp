@@ -91,7 +91,7 @@ def envelope(agent, body, status=200, **fields):
 
 
 def test_core_tools_declare_single_agent_or_central_query_scope():
-    assert len(server._TOOL_CAPS) == 83
+    assert len(server._TOOL_CAPS) == 88
     for name in server._TOOL_CAPS:
         function = getattr(server, name)
         if name in {"opencdr_detection_packages_catalog", "opencdr_releases_list"}:

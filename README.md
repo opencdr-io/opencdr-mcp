@@ -4,16 +4,19 @@ OpenCDR MCP connects your AI client to a standalone Core or to
 [Fleet Manager](https://github.com/opencdr-io/opencdr-fleet-manager) over stdio.
 The server starts in **observer** mode. Core continues operating when MCP is offline.
 
-**0.4.0 on main** uses the same Python management clients as `ocdr` for IAM
-connections, signed requests and delegated identities. It adds six read-only
-tools for detections, notifications and releases. Older API-key connections
-remain a migration option for existing tools.
+**MCP 0.4.1** uses the management clients distributed in `ocdr` 0.16.x for IAM
+connections, signed requests and delegated identities. The Python import
+path remains `opencdr_deploy`. Older API-key connections remain a migration
+option for existing tools.
+
+**Source preview** — [Review, disable and restore a detected IAM access key](docs/manual-responses.md)
+using a dedicated response role on standalone Core or through Fleet Manager.
+This requires matching Core and Fleet builds and explicit owner enablement.
 
 ## Start with a saved connection
 
-For 0.4.0, use Python 3.11+ and **opencdr-deploy 0.15.x**. Until both packages
-are published, use the [development steps](#development) with the existing
-repositories. A normal PyPI install can still resolve an earlier version.
+Use Python 3.11 or later. Until both packages are published, follow the
+[development steps](#development) using the existing repositories.
 
 1. Choose **one** connection below. Replace the example name with the name
    saved in the `ocdr` registry. A guided installation receipt alone is
@@ -74,13 +77,21 @@ verified release list.
 
 ## Install from PyPI
 
-Once both versions are available, run these commands in the same environment.
+Once both releases are available, install MCP in a fresh Python environment.
+It brings in the compatible `ocdr` distribution automatically. If you already
+use MCP 0.4.0 with `opencdr-deploy`, keep that environment separate. Both
+distributions provide the same Python module and terminal commands.
 
 ```bash
-python -m pip install "opencdr-deploy>=0.15,<0.16"
-ocdr mcp install --version 0.4.0
-ocdr mcp status
+python -m venv ~/.opencdr-mcp-041
+. ~/.opencdr-mcp-041/bin/activate
+python -m pip install "opencdr-mcp==0.4.1"
+python -m pip check
+ocdr --version
 ```
+
+For guided client setup, run `ocdr install mcp`. For manual setup, point the
+client at the `opencdr-mcp` executable in the new environment.
 
 ## Connect through Fleet Manager
 
@@ -88,7 +99,7 @@ Fleet mode is available in OpenCDR MCP **0.2.0+**. It uses IAM/SigV4 with a loca
 AWS profile. The MCP stores no AWS access keys or Core API keys for this mode.
 Core remains authoritative for each agent's configuration and response execution.
 
-### Reuse an OpenCDR Deploy connection
+### Reuse a saved ocdr connection
 
 If you have not saved the manager yet, run this in your terminal.
 
@@ -186,7 +197,7 @@ agent identity and credentials.
 | `triage` | Read tools plus detection handling and operational case updates; no configuration or response operations |
 | `observer` | Manager status, paginated agent inventory, individual agent state, cached configuration, explicit GET fan-out |
 | `operator` | Observer fleet reads plus queueing a fresh poll |
-| `responder` | Operator fleet operations and existing Core IR-role/rollback tools |
+| `responder` | Operator Fleet operations, IR roles, reviewed manual responses and rollback |
 | `administrator` | Responder plus registration/update, enable/disable, explicit multi-agent writes and full manager API requests |
 
 `administrator` is opt-in and never the default. Registry changes and multi-agent
@@ -215,7 +226,7 @@ Agent credentials are prepared outside the MCP with
 `ocdr fleet agents register --core-profile ...`, `fleet agents bootstrap`
 or hidden-input `fleet agents credentials`. MCP registration tools accept no API
 keys. Infrastructure deployment, reviewed artifacts and retained-table recovery
-use OpenCDR Deploy's fleet commands.
+use the `ocdr fleet` commands.
 
 No forwarded writes are automatically retried. In fleet mode, list/settings
 merge tools also return conflicts directly instead of rebasing a write. Inspect
@@ -280,7 +291,7 @@ opencdr-mcp
 | `triage` | Read tools plus status/disposition/assignment/manual SIEM-reference edits with revision and request guards |
 | `observer` | Read status, rules, lists, signals, logs, settings, integrations, IR roles and IR actions |
 | `operator` | Observer operations plus rule/list, integration and settings changes |
-| `responder` | Operator operations plus IR-role changes and IR-action rollback |
+| `responder` | Operator operations plus IR-role changes, reviewed manual responses and rollback |
 | `administrator` | Responder operations plus maintenance, notification checks and Fleet administration in Fleet mode |
 
 `observer` is the default. Profiles limit the tools exposed to the MCP client.
@@ -322,18 +333,19 @@ guards its write without retrying a conflict.
 This package manages agents through the Core API, directly or through the
 optional Fleet Manager connection. Platform-owned incident cases, assignments,
 triage and approvals are outside that contract. Direct AWS provisioning and
-recovery use OpenCDR Deploy. Capability profiles reduce tools, not backend
-authorization or a customer's independent direct access.
+recovery use `ocdr`. Capability profiles limit which tools MCP exposes.
+Backend permissions and the customer's own access remain separate.
 
 ## Development
 
-From this repository, use the existing `opencdr-deploy` checkout beside it.
-The editable install keeps the CLI and MCP on the same Python code.
+Use the existing CLI checkout containing `ocdr` 0.16.x. The example assumes
+the directory is `../ocdr`. Substitute your existing path, such as
+`../opencdr-deploy`, if the checkout still has its original name.
 
 ```bash
 python -m venv .venv
 . .venv/bin/activate
-python -m pip install -e ../opencdr-deploy -e '.[dev]'
+python -m pip install -e ../ocdr -e '.[dev]'
 ruff check .
 pytest
 python -m build
@@ -342,12 +354,16 @@ python -m twine check dist/*
 
 ## Releases
 
-Publish the compatible `opencdr-deploy` version first. CI tests a pinned public
-source revision while the release workflow resolves dependencies from PyPI.
-GitHub releases publish to PyPI through trusted publishing. The release tag must
-exactly match `v<project.version>`, for example `v0.2.0`. The `pypi` GitHub
-environment and the PyPI trusted publisher must be configured before publishing
-the first release; no long-lived PyPI token is stored in GitHub.
+1. Until the first compatible PyPI release, CI builds a test wheel from the
+   pinned `ocdr` commit. Publish and verify `ocdr` 0.16.x on PyPI before
+   releasing MCP 0.4.1, then switch CI back to the published wheel.
+   The release workflow always installs the declared dependency from PyPI
+   and verifies that it owns the Python module and both executables.
+2. Confirm the PyPI trusted publisher for `opencdr-mcp` matches this GitHub
+   repository, the `publish.yml` workflow and the `pypi` environment. Recheck
+   that binding if the repository changes owners.
+3. After CI passes, publish a GitHub release with the exact tag
+   `v<project.version>`, for example `v0.4.1`.
 
 ## License
 
@@ -368,7 +384,8 @@ completed job/digest, current revision, reason, unique request ID and explicit
 Fleet operators instead use administrator-only `opencdr_fleet_detection_reconcile`
 with exact checkpoint generation and registration revision. The original worker
 performs recovery; acceptance is not completion. Inspect Fleet detection status.
-See the workspace Core `docs/detection-backfill.md` procedure. These operations
+See the [Core detection backfill procedure](https://github.com/opencdr-io/opencdr/blob/main/docs/detection-backfill.md).
+These operations
 are not yet published or live-accepted; replacement-role and combined recovery
 remain unfinished.
 

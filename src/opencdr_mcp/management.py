@@ -100,12 +100,7 @@ def core_connection(agent_id: str | None = None):
         return _standalone(config)
     agent = agent_identifier(agent_id)
     saved = FleetConnection.from_config(config)
-    source = _MemberReader(FleetClient(saved), agent)
-    # No local Core routes are offered, even if an administrator alias exists.
-    members = rule_targets.Fleet(source, ()).members()
-    if len(members) != 1 or members[0].name != agent:
-        raise FleetError("Select an enabled IAM agent registered with this Fleet.")
-    member = members[0]
+    member = fleet_member(saved, agent)
     return Target(
         "fleet",
         member.account,
@@ -114,3 +109,13 @@ def core_connection(agent_id: str | None = None):
         "observer",
         saved.identity,
     ), _Reader(member.connect())
+
+
+def fleet_member(saved: FleetConnection, agent: str):
+    """Resolve a single enabled IAM registration using the saved reader only."""
+    source = _MemberReader(FleetClient(saved), agent)
+    # No local Core routes are offered, even if an administrator alias exists.
+    members = rule_targets.Fleet(source, ()).members()
+    if len(members) != 1 or members[0].name != agent:
+        raise FleetError("Select an enabled IAM agent registered with this Fleet.")
+    return members[0]

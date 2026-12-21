@@ -113,6 +113,11 @@ _ANNOTATION_MATRIX = [
     ("opencdr_settings_delete", False, True, True),
     ("opencdr_ir_roles_upsert", False, True, True),
     ("opencdr_ir_roles_delete", False, True, True),
+    ("opencdr_response_prepare", False, False, False),
+    ("opencdr_response_rollback_prepare", False, False, False),
+    ("opencdr_response_status", True, False, True),
+    ("opencdr_response_approve", False, True, False),
+    ("opencdr_response_execute", False, True, False),
     # rollback: destructive AND non-idempotent
     ("opencdr_ir_actions_rollback", False, True, False),
 ]
@@ -224,6 +229,11 @@ _RESPONDER_ONLY = {
     "opencdr_ir_roles_upsert",
     "opencdr_ir_roles_delete",
     "opencdr_ir_actions_rollback",
+    "opencdr_response_prepare",
+    "opencdr_response_rollback_prepare",
+    "opencdr_response_status",
+    "opencdr_response_approve",
+    "opencdr_response_execute",
 }
 
 

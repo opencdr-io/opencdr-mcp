@@ -44,10 +44,10 @@ does not reset or retry automatically. `start: "latest"` intentionally skips
 retained records and cannot be combined with a cursor. Legacy-key connections
 cannot access this endpoint and are not used as an IAM fallback.
 
-The equivalent installed Deploy read uses the existing authenticated API command:
+Read the feed from the terminal using your existing IAM connection.
 
 ```bash
-opencdr-deploy api request GET '/detections/feed?limit=100' --connection ./core.json
+ocdr api request GET '/detections/feed?limit=100' --connection ./core.json
 ```
 
 Feed activation does not backfill earlier history. Consumer registration/receipts,
