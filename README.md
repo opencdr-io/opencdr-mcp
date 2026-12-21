@@ -9,6 +9,10 @@ connections, signed requests and delegated identities. The Python import
 path remains `opencdr_deploy`. Older API-key connections remain a migration
 option for existing tools.
 
+**Source preview** — [Review, disable and restore a detected IAM access key](docs/manual-responses.md)
+using a dedicated response role on standalone Core or through Fleet Manager.
+This requires matching Core and Fleet builds and explicit owner enablement.
+
 ## Start with a saved connection
 
 Use Python 3.11 or later. Until both packages are published, follow the
@@ -193,7 +197,7 @@ agent identity and credentials.
 | `triage` | Read tools plus detection handling and operational case updates; no configuration or response operations |
 | `observer` | Manager status, paginated agent inventory, individual agent state, cached configuration, explicit GET fan-out |
 | `operator` | Observer fleet reads plus queueing a fresh poll |
-| `responder` | Operator fleet operations and existing Core IR-role/rollback tools |
+| `responder` | Operator Fleet operations, IR roles, reviewed manual responses and rollback |
 | `administrator` | Responder plus registration/update, enable/disable, explicit multi-agent writes and full manager API requests |
 
 `administrator` is opt-in and never the default. Registry changes and multi-agent
@@ -287,7 +291,7 @@ opencdr-mcp
 | `triage` | Read tools plus status/disposition/assignment/manual SIEM-reference edits with revision and request guards |
 | `observer` | Read status, rules, lists, signals, logs, settings, integrations, IR roles and IR actions |
 | `operator` | Observer operations plus rule/list, integration and settings changes |
-| `responder` | Operator operations plus IR-role changes and IR-action rollback |
+| `responder` | Operator operations plus IR-role changes, reviewed manual responses and rollback |
 | `administrator` | Responder operations plus maintenance, notification checks and Fleet administration in Fleet mode |
 
 `observer` is the default. Profiles limit the tools exposed to the MCP client.

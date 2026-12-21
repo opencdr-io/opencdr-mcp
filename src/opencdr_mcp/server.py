@@ -24,13 +24,13 @@ import os
 import re
 from collections.abc import Callable
 from typing import Any, Literal
-from urllib.parse import quote, urlencode
+from urllib.parse import quote, unquote, urlencode
 
 from mcp.server.fastmcp import FastMCP
 from mcp.types import ToolAnnotations
 
 from . import client as opencdr
-from . import notification_tools, package_tools, release_tools
+from . import manual_response, notification_tools, package_tools, release_tools
 from .fleet import (
     FleetClient,
     FleetConnection,
@@ -209,6 +209,21 @@ _REPLAY = ToolAnnotations(
 
 
 # CLI-backed tools use the same discovery and authorization policy as existing tools.
+opencdr_response_prepare = _tool(CAP_IR_ACTIONS_WRITE, annotations=_REPLAY)(
+    manual_response.opencdr_response_prepare
+)
+opencdr_response_rollback_prepare = _tool(CAP_IR_ACTIONS_WRITE, annotations=_REPLAY)(
+    manual_response.opencdr_response_rollback_prepare
+)
+opencdr_response_status = _tool(CAP_IR_ACTIONS_WRITE, annotations=_READ_ONLY)(
+    manual_response.opencdr_response_status
+)
+opencdr_response_approve = _tool(CAP_IR_ACTIONS_WRITE, annotations=_ROLLBACK)(
+    manual_response.opencdr_response_approve
+)
+opencdr_response_execute = _tool(CAP_IR_ACTIONS_WRITE, annotations=_ROLLBACK)(
+    manual_response.opencdr_response_execute
+)
 opencdr_releases_list = _tool(CAP_READ, annotations=_LOCAL_READ, local=True)(
     release_tools.opencdr_releases_list
 )
@@ -2624,6 +2639,14 @@ def _fleet_client() -> FleetClient:
     return FleetClient(FleetConnection.from_config(cfg))
 
 
+def _generic_path(path: str, prefix: str = "/v1/") -> str:
+    path = relative_path(path, prefix)
+    decoded = unquote(unquote(path.split("?", 1)[0])).lower()
+    if "%" in decoded or {"manual-requests", "manual-responses"} & set(decoded.split("/")):
+        raise FleetError("Use the dedicated response tools for manual responses.")
+    return path
+
+
 def _fleet_call(
     method: str,
     path: str,
@@ -2874,7 +2897,7 @@ def opencdr_fleet_read(agent_ids: list[str], path: str, query: dict | None = Non
     payload = {
         "agent_ids": [agent_identifier(value) for value in agent_ids],
         "method": "GET",
-        "path": relative_path(path, "/"),
+        "path": _generic_path(path, "/"),
         "query": query or {},
     }
     return _fleet_call("POST", "/v1/fleet/read", payload)
@@ -2899,7 +2922,7 @@ def opencdr_fleet_invoke(
     payload = {
         "agent_ids": [agent_identifier(value) for value in agent_ids],
         "method": method,
-        "path": relative_path(path, "/"),
+        "path": _generic_path(path, "/"),
         "query": query or {},
         "body": body,
     }
@@ -2912,12 +2935,14 @@ def opencdr_fleet_request(
     path: str,
     body: dict | None = None,
 ) -> dict:
-    """Administrator-only access to the complete Fleet Manager API, including future routes.
+    """Administrator-only access to the Fleet Manager API except manual response routes.
 
     This broad tool can mutate registry or forward Core writes. Prefer typed tools.
     No retries; inspect every partial/uncertain result. Paths must start with /v1/.
     """
-    return _fleet_call(method, relative_path(path), body)
+    if isinstance(body, dict) and isinstance(body.get("path"), str):
+        _generic_path(body["path"], "/")
+    return _fleet_call(method, _generic_path(path), body)
 
 
 def _rollout_id(value: str) -> str:
