@@ -273,6 +273,14 @@ The command can also be started directly:
 opencdr-mcp
 ```
 
+## Search the public documentation without AWS access
+
+**Pending release.** The separate `opencdr-docs-mcp` command starts one
+read-only search tool over stdio. It works without a Core, Fleet, or
+workspace connection. It leaves the default management server unchanged.
+See [documentation search](docs/docs-search.md) for a local setup example,
+the network boundary and the meaning of the returned version.
+
 ## Capability profiles
 
 | Profile | Exposed operations |
