@@ -4,16 +4,29 @@ OpenCDR MCP connects your AI client to a standalone Core or to
 [Fleet Manager](https://github.com/opencdr-io/opencdr-fleet-manager) over stdio.
 The server starts in **observer** mode. Core continues operating when MCP is offline.
 
-**0.4.0 on main** uses the same Python management clients as `ocdr` for IAM
-connections, signed requests and delegated identities. It adds six read-only
-tools for detections, notifications and releases. Older API-key connections
-remain a migration option for existing tools.
+## Check your version before setup
+
+[Connect an assistant to OpenCDR](https://opencdr.io/docs/integrate/mcp/) ·
+[Supported version combinations](https://opencdr.io/docs/reference/compatibility/)
+
+**Fresh setup with ocdr 0.16.4 is blocked on PyPI as of 22 December 2026.**
+The wizard requests `opencdr-mcp>=0.4.1,<0.5` for a new private runtime.
+[PyPI](https://pypi.org/project/opencdr-mcp/#history) offers 0.3.0. You can
+continue using Core and Fleet Manager without MCP. Avoid installing the
+legacy `opencdr-deploy` package in the environment that runs `ocdr`.
+
+**Existing installation.** Keep a working runtime in place. In a terminal
+with ocdr 0.16.4, use `ocdr list mcp` for local connections. Use
+`ocdr mcp test` only when you intend to check the saved deployments.
+For the published MCP package, follow the
+[0.3.0 instructions](https://github.com/opencdr-io/opencdr-mcp/blob/v0.3.0/README.md).
+
+**Development source.** The rest of this README describes 0.4.0 on main.
+It adds six read-only tools for detections, notifications and releases.
+Those tools and the registry settings below require a compatible source
+build. See [Development](#development) for the pinned client used by CI.
 
 ## Start with a saved connection
-
-For 0.4.0, use Python 3.11+ and **opencdr-deploy 0.15.x**. Until both packages
-are published, use the [development steps](#development) with the existing
-repositories. A normal PyPI install can still resolve an earlier version.
 
 1. Choose **one** connection below. Replace the example name with the name
    saved in the `ocdr` registry. A guided installation receipt alone is
@@ -74,13 +87,10 @@ verified release list.
 
 ## Install from PyPI
 
-Once both versions are available, run these commands in the same environment.
-
-```bash
-python -m pip install "opencdr-deploy>=0.15,<0.16"
-ocdr mcp install --version 0.4.0
-ocdr mcp status
-```
+Check the [MCP setup guide](https://opencdr.io/docs/integrate/mcp/) for the
+currently supported installation path. The 0.4.0 development build
+requires the older SDK. It falls below the minimum for a new private
+installation with ocdr 0.16.4.
 
 ## Connect through Fleet Manager
 
@@ -327,13 +337,15 @@ authorization or a customer's independent direct access.
 
 ## Development
 
-From this repository, use the existing `opencdr-deploy` checkout beside it.
-The editable install keeps the CLI and MCP on the same Python code.
+For 0.4.0 development only, run these commands from this repository with
+Python 3.11 or newer. Use a fresh virtual environment dedicated to MCP.
+The [CI workflow](.github/workflows/ci.yml) pins the compatible client
+source. Keep this environment separate from your operational CLI.
 
 ```bash
-python -m venv .venv
+python3 -m venv .venv
 . .venv/bin/activate
-python -m pip install -e ../opencdr-deploy -e '.[dev]'
+python -m pip install "opencdr-deploy @ git+https://github.com/opencdr-io/ocdr.git@b79a4a31144e48f201d64c0fcd485479acae535d" -e '.[dev]'
 ruff check .
 pytest
 python -m build
@@ -342,8 +354,10 @@ python -m twine check dist/*
 
 ## Releases
 
-Publish the compatible `opencdr-deploy` version first. CI tests a pinned public
-source revision while the release workflow resolves dependencies from PyPI.
+Confirm that the declared SDK requirement resolves from PyPI in a clean
+environment and run the released CLI's setup and status checks first. CI
+uses a pinned source revision and cannot prove PyPI compatibility. Update
+the setup guide and the version table with the verified result.
 GitHub releases publish to PyPI through trusted publishing. The release tag must
 exactly match `v<project.version>`, for example `v0.2.0`. The `pypi` GitHub
 environment and the PyPI trusted publisher must be configured before publishing

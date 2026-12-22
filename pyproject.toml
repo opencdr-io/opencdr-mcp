@@ -40,6 +40,7 @@ dev = [
 ]
 
 [project.urls]
+Documentation = "https://opencdr.io/docs/integrate/mcp/"
 Homepage = "https://github.com/opencdr-io/opencdr-mcp"
 Repository = "https://github.com/opencdr-io/opencdr-mcp"
 Issues = "https://github.com/opencdr-io/opencdr-mcp/issues"
